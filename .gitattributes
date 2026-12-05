@@ -5,3 +5,5 @@
 Dockerfile text eol=lf
 **/Dockerfile text eol=lf
 frontend/android/gradlew text eol=lf
+# Keep the evaluation case snapshot hash identical across checkouts.
+docs/dev/memory-eval-cases.jsonl text eol=lf

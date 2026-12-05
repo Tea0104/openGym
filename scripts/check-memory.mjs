@@ -7,7 +7,7 @@ const frontend = fileURLToPath(new URL('../frontend/', import.meta.url));
 const checks = [
   [root, ['scripts/build-coach-assets.mjs', '--check']],
   [root, ['scripts/build-api-docs.mjs', '--check']],
-  [root, ['--test', 'api/test/coach-memory.test.js', 'api/test/coach-memory-distill.test.js',
+  [root, ['--test', 'api/test/coach-memory.test.js', 'api/test/coach-memory-distill.test.js', 'api/test/memory-evaluation.test.js',
     'api/test/coach-memory-privacy.test.js', 'api/test/coach-memory-payload.test.js', 'api/test/coach-memory-citations.test.js',
     'api/test/refine-change-list.test.js', 'api/test/coach-schemas.test.js',
     'api/test/prompts.test.js', 'api/test/payload.test.js', 'api/test/payload-bounds.test.js',
