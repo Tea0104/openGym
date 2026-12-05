@@ -2,7 +2,9 @@
 
 Read `window` (what they actually did), `aggregates` (stalls, adherence, coverage), `bodyweight`, and `userNote` if present. Then decide whether the **plan** should change.
 
-If there is nothing to read — no sessions in `window`, empty `aggregates` — and no actionable request in `userNote`, the honest answer is `nochange` with a `reading` that says the plan has not been trained yet. Do not invent training evidence.
+Optional `monthlySummaries` describe logged sessions, distinct training days and completed work sets before the 12-week window. The boundary month can be partial. Use these totals as historical context and keep recent adherence, evidence dates and session counts tied to `window`. When only older activity exists, acknowledge it and explain that recent training evidence is missing.
+
+If there are no sessions in `window`, no older training or aggregate evidence, and no actionable request in `userNote`, return `nochange` with a `reading` that says there is no logged training to review.
 
 ## How to decide
 

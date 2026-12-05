@@ -4240,6 +4240,10 @@ paths:
                   description: |
                     A change asked for in plain words, applied to the proposal now waiting. Cut to
                     the instance's `maxMessageLen` (1000 unless the admin changed it; 200–4000).
+                timeZone:
+                  type: string
+                  maxLength: 80
+                  description: Device IANA time zone for calendar-day training windows.
                 lang:
                   type: string
                   pattern: '^[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8})?$'
@@ -4277,6 +4281,10 @@ paths:
                   description: |
                     Anything the profile wants the Coach to know this time round. Cut to the
                     instance's `maxMessageLen` (1000 unless the admin changed it; 200–4000).
+                timeZone:
+                  type: string
+                  maxLength: 80
+                  description: Device IANA time zone for calendar-day training windows.
                 lang:
                   type: string
                   pattern: '^[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8})?$'
@@ -4316,6 +4324,10 @@ paths:
                 today:
                   type: object
                   description: The session running on the device (`entries` with their sets), or absent.
+                timeZone:
+                  type: string
+                  maxLength: 80
+                  description: Device IANA time zone for calendar-day training windows.
                 lang:
                   type: string
                   pattern: '^[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8})?$'
@@ -4366,6 +4378,10 @@ paths:
                 activeId:
                   type: string
                   description: The running session's id, handed back on the proposal.
+                timeZone:
+                  type: string
+                  maxLength: 80
+                  description: Device IANA time zone for calendar-day training windows.
                 lang:
                   type: string
                   pattern: '^[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8})?$'
@@ -4388,7 +4404,7 @@ paths:
       description: |
         Queues a `debrief` job: one workout, read closely. It changes nothing; the card
         it produces is kept in the profile's log. With no `workoutId` the most recent
-        session is read.
+        session within the last 12 weeks is read. Older sessions are available as monthly statistics.
       requestBody:
         required: false
         content:
@@ -4399,6 +4415,10 @@ paths:
                 workoutId:
                   oneOf: [{ type: string, maxLength: 40 }, { type: 'null' }]
                   description: The workout to read; null or absent means the latest.
+                timeZone:
+                  type: string
+                  maxLength: 80
+                  description: Device IANA time zone for calendar-day training windows.
                 lang:
                   type: string
                   pattern: '^[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8})?$'

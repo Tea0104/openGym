@@ -3123,6 +3123,11 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="p-desc">A change asked for in plain words, applied to the proposal now waiting. Cut to the instance's <code>maxMessageLen</code> (1000 unless the admin changed it; 200–4000).</span>
   </div>
   <div class="prow">
+    <span class="p-name">timeZone</span>
+    <span class="p-type">string <span class="p-hint">(&le; 80 chars)</span></span>
+    <span class="p-desc">Device IANA time zone for calendar-day training windows.</span>
+  </div>
+  <div class="prow">
     <span class="p-name">lang</span>
     <span class="p-type">string</span>
     <span class="p-desc">The language the app is showing, which the Coach writes in. Absent or not a language tag, the profile's stored <code>lang</code> is used.</span>
@@ -3187,6 +3192,11 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="p-desc">Anything the profile wants the Coach to know this time round. Cut to the instance's <code>maxMessageLen</code> (1000 unless the admin changed it; 200–4000).</span>
   </div>
   <div class="prow">
+    <span class="p-name">timeZone</span>
+    <span class="p-type">string <span class="p-hint">(&le; 80 chars)</span></span>
+    <span class="p-desc">Device IANA time zone for calendar-day training windows.</span>
+  </div>
+  <div class="prow">
     <span class="p-name">lang</span>
     <span class="p-type">string</span>
     <span class="p-desc">The language the app is showing, which the Coach writes in. Absent or not a language tag, the profile's stored <code>lang</code> is used.</span>
@@ -3243,6 +3253,11 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="p-name">today</span>
     <span class="p-type">object</span>
     <span class="p-desc">The session running on the device (<code>entries</code> with their sets), or absent.</span>
+  </div>
+  <div class="prow">
+    <span class="p-name">timeZone</span>
+    <span class="p-type">string <span class="p-hint">(&le; 80 chars)</span></span>
+    <span class="p-desc">Device IANA time zone for calendar-day training windows.</span>
   </div>
   <div class="prow">
     <span class="p-name">lang</span>
@@ -3322,6 +3337,11 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="p-desc">The running session's id, handed back on the proposal.</span>
   </div>
   <div class="prow">
+    <span class="p-name">timeZone</span>
+    <span class="p-type">string <span class="p-hint">(&le; 80 chars)</span></span>
+    <span class="p-desc">Device IANA time zone for calendar-day training windows.</span>
+  </div>
+  <div class="prow">
     <span class="p-name">lang</span>
     <span class="p-type">string</span>
     <span class="p-desc">The language the app is showing, which the Coach answers in.</span>
@@ -3369,7 +3389,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="ep-sum">Ask for a read of one session</span>
   </summary>
   <div class="ep-body">
-<p>Queues a <code>debrief</code> job: one workout, read closely. It changes nothing; the card it produces is kept in the profile's log. With no <code>workoutId</code> the most recent session is read.</p>
+<p>Queues a <code>debrief</code> job: one workout, read closely. It changes nothing; the card it produces is kept in the profile's log. With no <code>workoutId</code> the most recent session within the last 12 weeks is read. Older sessions are available as monthly statistics.</p>
     <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
 
 <p class="ep-h">Request body <span class="p-hint">(JSON)</span> <span class="p-hint">(optional)</span></p><div class="ptab">
@@ -3377,6 +3397,11 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="p-name">workoutId</span>
     <span class="p-type">string <span class="p-hint">(&le; 40 chars)</span> | null</span>
     <span class="p-desc">The workout to read; null or absent means the latest.</span>
+  </div>
+  <div class="prow">
+    <span class="p-name">timeZone</span>
+    <span class="p-type">string <span class="p-hint">(&le; 80 chars)</span></span>
+    <span class="p-desc">Device IANA time zone for calendar-day training windows.</span>
   </div>
   <div class="prow">
     <span class="p-name">lang</span>

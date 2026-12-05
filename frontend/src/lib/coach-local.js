@@ -198,11 +198,16 @@ async function start(S, kind, opts) {
   // 0 is the documented "no limit" (the dial's own floor), same as the instance cap.
   if (cap.limit > 0 && cap.used >= cap.limit) throw Object.assign(new Error(t('The Coach is taking a breather. You’ve used today’s {0} runs on this phone.', cap.limit)), { status: 429, code: 'cap' })
 
+  const now = Date.now()
+  const timeZone = deviceZone() || S.reminder?.tz || 'UTC'
+  if (kind === 'debrief' && !payloadLib.findWorkout(S, opts.workoutId, now, timeZone)) {
+    throw Object.assign(new Error(t('There’s no workout to look at yet. Log one first.')), { code: 'noworkout' })
+  }
   await bumpDaily()
   job = { id: 'local-' + Date.now().toString(36), kind, state: 'running', startedAt: Date.now(), ...(opts.scheduled ? { trigger: 'scheduled' } : {}) }
   lastError = null
   // Not awaited: the screens poll, exactly as they do against a server.
-  run(S, kind, opts, d, adapter).catch(e => { lastError = { errorClass: 'internal', detail: String(e && e.message || e) } }).finally(() => { job = null })
+  run(S, kind, { ...opts, now, timeZone }, d, adapter).catch(e => { lastError = { errorClass: 'internal', detail: String(e && e.message || e) } }).finally(() => { job = null })
   return { job }
 }
 
@@ -211,7 +216,7 @@ async function run(S, kind, opts, d, adapter) {
   // Web research on a chat question, with a provider that can search and the person's switch on.
   const useWeb = kind === 'ask' && !!HTTP_PROVIDERS[d.provider]?.web && S.coach?.web === true
   const payload = payloadLib.build(S, {
-    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    now: opts.now, timeZone: opts.timeZone,
     handle: await handle(), kind, intake: opts.intake, note: opts.note, refine: opts.refine, previous: opts.previous, workoutId: opts.workoutId, today: opts.today, focus: opts.focus,
     vitals: opts.vitals || null, web: useWeb, routines: opts.routines || null,
     lang: getLang()   // what the app shows, which a profile that never picked a language does not store (#303)
@@ -262,7 +267,7 @@ async function run(S, kind, opts, d, adapter) {
   const pending = {
     id: job.id, kind: as, createdAt: Date.now(), expiresAt: Date.now() + PENDING_DAYS * 86400000,
     planHash: planHash(S), iteration: opts.iteration || 1,
-    ...(kind === 'debrief' ? { workout: workoutMetaOf(S, opts.workoutId) } : {}),
+    ...(kind === 'debrief' ? { workout: workoutMetaOf(S, opts.workoutId, opts.now, opts.timeZone) } : {}),
     ...(as === 'ask' || as === 'adapt' ? { prev: waitingProposal((await loadCoachDevice()).pending) } : {}),
     ...(as !== kind ? { from: kind } : {}),
     ...(kind === 'adapt' ? { activeId: opts.activeId || null, focus: payload.focus } : {}),
@@ -277,8 +282,8 @@ const markReviewed = () => saveCoachDevice({ reviewedAt: Date.now() })
 
 // The session a debrief is about, in the shape the card reads. The core builds it for the
 // server; the fallback covers a core that predates it.
-function workoutMetaOf(S, workoutId) {
-  if (typeof payloadLib.workoutMeta === 'function') return payloadLib.workoutMeta(S, workoutId)
+function workoutMetaOf(S, workoutId, now, timeZone) {
+  if (typeof payloadLib.workoutMeta === 'function') return payloadLib.workoutMeta(S, workoutId, now, timeZone)
   const all = (S.workouts || []).filter(w => w && w.d)
   const w = all.find(x => x.id === workoutId) || all[all.length - 1]
   return w ? { id: w.id, d: w.d, name: w.name || null } : null

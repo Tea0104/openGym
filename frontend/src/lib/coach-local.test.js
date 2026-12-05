@@ -26,7 +26,6 @@ vi.mock('./capacitor-fetch.js', () => ({
 const local = await import('./coach-local.js')
 const { _resetCoachDevice, loadCoachDevice, saveCoachDevice, COACH_LIMITS } = await import('./coach-device.js')
 const { applyChangeSet, markStale, planHash } = await import('./coach.js')
-const { todayISO } = await import('./format.js')
 const { EXERCISES } = await import('../../../api/coach/core/library-data.js')
 
 const EX = EXERCISES[0].id, EX2 = EXERCISES[1].id
@@ -56,6 +55,14 @@ describe('the Coach on a phone with its own key', () => {
     _resetCoachDevice(); local._resetLocal()
     device.data = { mode: 'byok', provider: 'openai', model: 'gpt-t', baseUrl: null }
     wire.calls = []; wire.answer = chat(JSON.stringify(review)); secret.key = 'sk-test-1'
+  })
+
+  it('declines an archived debrief before charging or contacting the provider', async () => {
+    const S = state()
+    S.workouts = [{ id: 'old', d: '2001-01-02', entries: [] }]
+    await expect(local.localDebrief(S, 'old')).rejects.toMatchObject({ code: 'noworkout' })
+    expect(wire.calls).toHaveLength(0)
+    expect((await local.localStatus()).cap.used).toBe(0)
   })
 
   it('runs a review through the real pipeline and produces a proposal the apply engine accepts', async () => {

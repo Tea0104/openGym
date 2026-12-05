@@ -45,6 +45,25 @@ export function listMemory(uid, status = null) {
   const { items } = read(uid);
   return { items: status ? items.filter(i => i.status === status) : items, counts: counts(items) };
 }
+
+// Persist only computed statistics. Keep unchanged months' timestamps stable across jobs.
+export function trainingMemoryContext(uid, months, now) {
+  const doc = read(uid);
+  const prior = new Map(doc.monthlySummaries.map(row => [row?.month, row]));
+  const next = months.map(({ month, sessions, trainingDays, workSets }) => {
+    const summary = `${trainingDays} training days, ${workSets} completed work sets`;
+    const old = prior.get(month);
+    const unchanged = old?.sessions === sessions && old.summary === summary && Number.isFinite(old.updatedAt);
+    return { month, sessions, summary, updatedAt: unchanged ? old.updatedAt : now };
+  });
+  if (JSON.stringify(doc.monthlySummaries) !== JSON.stringify(next)) {
+    doc.monthlySummaries = next;
+    // A full disk must not suppress the confirmed memories we have already read.
+    try { save(uid, doc); }
+    catch { console.warn('coach memory: monthly summaries could not be saved'); }
+  }
+  return { memories: doc.items.filter(item => item.status === 'confirmed'), monthlySummaries: months };
+}
 function fields(input, source) {
   const text = typeof input.text === 'string' ? input.text.trim() : '';
   const error = memoryTextError(input.category, text);

@@ -410,6 +410,69 @@ test('scheduled reviews and distillation only send archived observations after m
   assert.deepEqual(newDistill.existingMemories, [{ category: entry.category, text: entry.text, status: 'confirmed' }]);
 });
 
+test('server jobs refresh monthly history after consent, backfills and deletions', async t => {
+  const uid = 'monthly-history';
+  const state = sampleState({ workouts: Array.from({ length: 25 }, (_, i) => ({
+    d: new Date(Date.UTC(2018, i, 1)).toISOString().slice(0, 10), entries: [], note: 'private workout note'
+  })) });
+  state.monthlySummaries = [{ month: 'forged', sessions: 999 }];
+  const seen = provider(t, () => ({ coach_contract: 1, nochange: true, reading: 'Steady.', memories: [] }));
+  async function review() {
+    writeState(dir, uid, state);
+    const start = seen.length;
+    const job = jobs.enqueue(uid, { kind: 'review', trigger: 'scheduled' });
+    await until(() => seen.length === start + 2 && jobs.status(uid).last?.id === job.id);
+    return seen[start];
+  }
+  const archive = () => JSON.parse(fs.readFileSync(docPath(uid)));
+  state.coach.consent.version = BASE_CONSENT_VERSION;
+  assert.equal((await review()).monthlySummaries, undefined);
+  assert.equal(fs.existsSync(docPath(uid)), false);
+  state.coach.consent.version = MEMORY_CONSENT_VERSION;
+  const first = await review();
+  assert.equal(first.monthlySummaries.length, 24);
+  assert.deepEqual(first.monthlySummaries[0], { month: '2018-02', sessions: 1, trainingDays: 1, workSets: 0 });
+  assert.deepEqual(first.window.workouts, []);
+  assert.ok(!JSON.stringify(first).includes('private workout note'));
+  const original = archive().monthlySummaries;
+  assert.equal(original.length, 25);
+  assert.equal(original[0].month, '2018-01');
+  assert.ok(Number.isFinite(original[0].updatedAt));
+  await review();
+  assert.deepEqual(archive().monthlySummaries, original);
+  state.workouts.shift();
+  state.workouts.push({ d: '2018-02-02', entries: [{ id: '0001', sets: [{ done: true, r: 8, w: 10 }] }] });
+  const amended = await review();
+  assert.deepEqual(amended.monthlySummaries[0], { month: '2018-02', sessions: 2, trainingDays: 2, workSets: 1 });
+  assert.equal(archive().monthlySummaries.length, 24);
+  assert.deepEqual(archive().monthlySummaries[1], original[2]);
+  state.workouts = [];
+  assert.equal((await review()).monthlySummaries, undefined);
+  assert.deepEqual(archive().monthlySummaries, []);
+  jobs.clearUser(uid);
+  assert.equal(fs.existsSync(docPath(uid)), false);
+});
+
+test('a debrief for an archived workout cannot fall back to a different recent workout', async t => {
+  const uid = 'archived-debrief';
+  const state = sampleState();
+  state.coach.consent.version = MEMORY_CONSENT_VERSION;
+  state.workouts.unshift({ id: 'old', start: Date.UTC(2001, 0, 4), note: 'old note', entries: [] });
+  writeState(dir, uid, state);
+  const seen = provider(t, () => ({ coach_contract: 1, answer: 'Latest session.' }));
+  const old = await api(uid, 'POST', '/api/coach/debrief', { workoutId: 'old', timeZone: 'Asia/Singapore' });
+  assert.equal(old.status, 202);
+  await until(() => jobs.status(uid).last?.id === old.body.job.id);
+  assert.equal(jobs.status(uid).last.errorClass, 'noworkout');
+  assert.equal(seen.length, 0);
+  const ask = await api(uid, 'POST', '/api/coach/ask', { text: 'Compare my activity.', timeZone: 'Asia/Singapore' });
+  await until(() => jobs.status(uid).last?.id === ask.body.job.id);
+  assert.equal(seen.length, 1);
+  assert.deepEqual(seen[0].monthlySummaries, [{ month: '2001-01', sessions: 1, trainingDays: 1, workSets: 0 }]);
+  assert.deepEqual(seen[0].window.workouts.map(w => w.d), [state.workouts[1].d]);
+  assert.ok(!JSON.stringify(seen[0]).includes('old note'));
+});
+
 test('a queued coach request reads edits made before its provider slot opens', async t => {
   const uid = 'queued-context';
   setup(uid);

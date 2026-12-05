@@ -71,7 +71,9 @@
 ```
 
 - `items`：`MemoryItem[]`，上限 **100 条**（超出时优先淘汰最早的 `pending` 条目，其次最早的 `confirmed` 条目）。
-- `monthlySummaries`：P1（`TASK-026`）预留数组，元素形态 `{ month: "YYYY-MM", sessions: number, summary: string, updatedAt: number }`。
+- `monthlySummaries`：已授权长期记忆的服务器 Coach 每次处理请求时，从当前用户的训练日志重算早于 12 周界线的月份。每月按 `{ month: "YYYY-MM", sessions: number, summary: string, updatedAt: number }` 归档，摘要统计实际有训练的天数和已完成的非热身组数。同日多练分别计次。补录、编辑或删除日志会反映在下一次生成中，数值相同的月份保留原更新时间。
+- 模型上下文最多读取最近 24 个有早期训练的月份，每项只有 `month`、`sessions`、`trainingDays`、`workSets`。边界当天仍属于近期复盘，边界所在月份只汇总更早的日期。月度统计与已确认的个人记忆分别传递，清除 Coach 数据时一并删除。
+- 12 周按用户日历日计算，手动请求使用设备时区，后台任务使用用户的提醒时区，缺省为 UTC。旧日志可从数字或数字字符串形式的开始时间恢复训练日。单侧训练按实际完成的左右侧分别计组，热身组剔除。问答、复盘、训练中调整和单次点评共用同一训练明细窗口；选择窗口外的场次进行单次点评时，任务返回 `noworkout`。
 - **原子写入**：写入 `<file>.tmp`（权限 `0o600`）后再 `fs.renameSync` 替换，复用 `jobs.js` 同款持久化安全策略。
 - **去重策略（`TASK-019` 落库时）**：若新提炼条目与现有条目（不论 `pending`/`confirmed`）同 `category` 且归一化文本相同或高度重叠，则合并 `evidence` 日期并跳过重复新增。
 

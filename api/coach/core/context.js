@@ -14,6 +14,8 @@
  * No clock is read: `now` is handed in (epoch ms), so the server, the phone and the tests agree.
  */
 import { LIB_BY_ID } from './library.js';
+import { validDate } from './memory-fields.js';
+import { semesterToday } from './semester-periods.js';
 
 const DAY = 86400000;
 const iso = ms => new Date(ms).toISOString().slice(0, 10);
@@ -28,6 +30,52 @@ const isWarm = s => {
 };
 const doneWork = s => s && typeof s === 'object' && !isWarm(s)
   && (s.done === true || (isMap(s.sides) && (s.sides.L?.done === true || s.sides.R?.done === true)));
+
+// A saved calendar day wins. Older logs can carry just a start timestamp (including numeric strings).
+export function loggedWorkoutDay(workout, timeZone = 'UTC') {
+  const logged = workout?.d;
+  if (validDate(logged)) return logged;
+  const raw = workout?.start;
+  if (typeof raw === 'number' || (typeof raw === 'string' && raw.trim())) {
+    const ms = Number(raw);
+    if (Number.isFinite(new Date(ms).getTime())) {
+      const day = semesterToday(ms, timeZone);
+      if (validDate(day)) return day;
+    }
+  }
+  // Also accept imported ISO datetimes that recorded their own calendar day.
+  if (typeof logged === 'string' && logged[10] === 'T' && Number.isFinite(Date.parse(logged))) {
+    const day = logged.slice(0, 10);
+    if (validDate(day)) return day;
+  }
+  return null;
+}
+
+// Match the App monthly report: a unilateral row has one completion unit per side.
+function completedWorkUnits(set) {
+  if (!set || isWarm(set)) return 0;
+  if (set.sides?.L && set.sides?.R) return Number(!!set.sides.L.done) + Number(!!set.sides.R.done);
+  return Number(!!set.done);
+}
+
+// Rebuild from the workout log so a backdated entry, edit or deletion changes the next job.
+export function monthlyTrainingSummaries(workouts, cutoff, timeZone) {
+  const months = new Map();
+  for (const workout of list(workouts)) {
+    const date = loggedWorkoutDay(workout, timeZone);
+    if (!date || date >= cutoff) continue;
+    const month = date.slice(0, 7);
+    if (!months.has(month)) months.set(month, { month, sessions: 0, days: new Set(), workSets: 0 });
+    const bucket = months.get(month);
+    bucket.sessions++;
+    bucket.days.add(date);
+    for (const entry of list(workout.entries)) {
+      for (const set of list(entry?.sets)) bucket.workSets += completedWorkUnits(set);
+    }
+  }
+  return [...months.values()].sort((a, b) => a.month.localeCompare(b.month))
+    .map(({ month, sessions, days, workSets }) => ({ month, sessions, trainingDays: days.size, workSets }));
+}
 
 export const MAX_MUSCLES = 24;
 

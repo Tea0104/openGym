@@ -139,7 +139,7 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
       const user = guard(req, res); if (!user) return;
       const body = await readBody(req);
       try {
-        const job = jobs.enqueue(user.id, { kind: 'debrief', lang: body.lang, workoutId: body.workoutId ? String(body.workoutId).slice(0, 40) : null });
+        const job = jobs.enqueue(user.id, { kind: 'debrief', lang: body.lang, timeZone: body.timeZone, workoutId: body.workoutId ? String(body.workoutId).slice(0, 40) : null });
         json(res, 202, { job });
       } catch (e) { failEnqueue(res, e); }
     },
@@ -154,7 +154,7 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
       try {
         const job = jobs.enqueue(user.id, {
           kind: 'ask',
-          lang: body.lang,
+          lang: body.lang, timeZone: body.timeZone,
           note: text.slice(0, cfgStore.MAX_MESSAGE_LEN_CEILING),
           today: body.today && typeof body.today === 'object' && !Array.isArray(body.today) ? body.today : null,
           vitals: body.vitals && typeof body.vitals === 'object' && !Array.isArray(body.vitals) ? body.vitals : null,
@@ -178,7 +178,7 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
       try {
         const job = jobs.enqueue(user.id, {
           kind: 'adapt',
-          lang: body.lang,
+          lang: body.lang, timeZone: body.timeZone,
           note: typeof body.text === 'string' && body.text.trim() ? body.text.trim().slice(0, cfgStore.MAX_MESSAGE_LEN_CEILING) : null,
           today,
           focus: { entry, reason: typeof body.reason === 'string' ? body.reason.slice(0, 16) : 'other' },
